@@ -1,0 +1,29 @@
+{
+    "subject": "Science",
+    "chapter": "Light - Reflection and Refraction",
+    "weightage_marks": 10,
+    "key_concepts": [
+        {
+            "term": "Laws of Reflection",
+            "explanation": "1. The angle of incidence is equal to the angle of reflection. 2. The incident ray, the normal, and the reflected ray all lie in the same plane.",
+            "exam_ready_points": [
+                "Always draw a clear diagram showing incident and reflected rays.",
+                "Mention 'measured from the normal' for angles."
+            ]
+        },
+        {
+            "term": "Concave Mirror",
+            "explanation": "A spherical mirror with an inward-curving reflecting surface. It converges light rays.",
+            "usage": "Used in shaving mirrors, headlights, and solar furnaces."
+        },
+        {
+            "term": "Mirror Formula",
+            "formula": "1/v + 1/u = 1/f",
+            "description": "Relates object distance (u), image distance (v), and focal length (f)."
+        }
+    ],
+    "expected_questions": [
+        { "question": "Explain why concave mirrors are used as shaving mirrors.", "marks": 2 },
+        { "question": "Define power of a lens and state its SI unit.", "marks": 3 }
+    ]
+}

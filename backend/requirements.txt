@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+openai
+llama-index
+pypdf
+sentence-transformers
+python-dotenv
+websockets
+python-multipart
+aiohttp
+llama-index-llms-google-genai
+llama-index-embeddings-google-genai
