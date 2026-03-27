@@ -13,7 +13,7 @@ const TalkingAvatar = dynamic(() => import('./TalkingAvatar').then(mod => mod.Ta
 interface AvatarContainerProps {
   isLoading?: boolean;
   isSpeaking?: boolean;
-  onBuffer?: (callback: (buffer: AudioBuffer, text: string) => void) => void;
+  onBuffer?: (callback: (payload: { audioB64: string; words: string[]; wtimes: number[]; wdurations: number[] }, text: string) => void) => void;
 }
 
 export const AvatarContainer = ({ isLoading, isSpeaking, onBuffer }: AvatarContainerProps) => {

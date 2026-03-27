@@ -14,11 +14,11 @@ export default function Home() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isAvatarLoading, setIsAvatarLoading] = useState(false);
   const [audioEnabled, setAudioEnabled] = useState(false);
-  const [avatarBufferCallback, setAvatarBufferCallback] = useState<((buffer: AudioBuffer, text: string) => void) | null>(null);
+  const [avatarBufferCallback, setAvatarBufferCallback] = useState<((payload: { audioB64: string; words: string[]; wtimes: number[]; wdurations: number[] }, text: string) => void) | null>(null);
   const [showTalkingPopup, setShowTalkingPopup] = useState(false);
 
   // Memoize the callback registration to prevent infinite loops
-  const handleRegisterBuffer = useCallback((cb: (buffer: AudioBuffer, text: string) => void) => {
+  const handleRegisterBuffer = useCallback((cb: (payload: { audioB64: string; words: string[]; wtimes: number[]; wdurations: number[] }, text: string) => void) => {
     setAvatarBufferCallback(() => cb);
   }, []);
 

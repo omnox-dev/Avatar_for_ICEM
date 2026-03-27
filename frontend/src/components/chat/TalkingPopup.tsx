@@ -16,7 +16,6 @@ export const TalkingPopup: React.FC<TalkingPopupProps> = ({ onClose, onUserMessa
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [aiResponse, setAiResponse] = useState("");
-  
   // BUG 2 FIX: Use a ref instead of state, so the callback is never stale
   // when speak() is called from handleSendToAI.
   const onBufferReadyRef = useRef<((payload: { audioB64: string; words: string[]; wtimes: number[]; wdurations: number[] }, text: string) => void) | null>(null);

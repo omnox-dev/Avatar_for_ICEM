@@ -82,7 +82,6 @@ const getAudioCtx = () => {
     }
     return sharedAudioCtx;
 };
-
 // --- TEXT TO SPEECH (TTS) ---
 export const speak = async (
     text: string, 
@@ -95,7 +94,6 @@ export const speak = async (
         console.warn("TTS: Blocked concurrent synthesis job.");
         return;
     }
-
     const cleanText = text.replace(/[*_#`]/g, '').trim();
     if (!cleanText) {
         onStart?.();
@@ -104,7 +102,6 @@ export const speak = async (
     }
 
     isSynthesizing = true;
-    
     // --- ANTI-COLLISION ENGINE ---
     if (typeof window !== 'undefined' && window.speechSynthesis) {
         window.speechSynthesis.cancel();
