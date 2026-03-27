@@ -1,14 +1,22 @@
 import os
-from llama_index.llms.google_genai import GoogleGenAI
+from llama_index.llms.groq import Groq
 from llama_index.embeddings.google_genai import GoogleGenAIEmbedding
 from llama_index.core import StorageContext, load_index_from_storage, Settings
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# Configure Google GenAI dynamically from .env
-# Using stable model names for compatibility
-Settings.llm = GoogleGenAI(model=os.getenv("LLM_MODEL", "models/gemini-2.5-flash"))
+# Configure Ultra-Fast Groq LLM
+groq_key = os.getenv("GROQ_API_KEY")
+if groq_key and "your_groq_api_key" not in groq_key:
+    Settings.llm = Groq(model="llama-3.3-70b-versatile", api_key=groq_key)
+    print("🚀 Neural Core: Groq Llama 3.3 Active (Ultra-Fast)")
+else:
+    from llama_index.llms.google_genai import GoogleGenAI
+    Settings.llm = GoogleGenAI(model="models/gemini-2.5-flash")
+    print("🚀 Neural Core: Gemini 2.5 Active (Quality Fallback)")
+
+# We keep Gemini for Embeddings as it's highly robust
 Settings.embed_model = GoogleGenAIEmbedding(model_name=os.getenv("EMBEDDING_MODEL", "models/text-embedding-004"))
 
 STORAGE_PATH = "data/index_storage"

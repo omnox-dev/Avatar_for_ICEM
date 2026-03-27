@@ -7,7 +7,8 @@ from api.router import api_router
 
 load_dotenv()
 
-app = FastAPI(title="AI Study Buddy API")
+app = FastAPI(title="AI Study Buddy API", debug=True)
+print("🚀 API: Initializing Startup Sequence...")
 
 # Add CORS middleware
 app.add_middleware(
@@ -63,6 +64,9 @@ async def websocket_chat_endpoint(websocket: WebSocket):
                 # Sync Fallback (e.g., in Mock Mode)
                 for text in response_stream:
                     await websocket.send_text(str(text))
+            
+            # --- Send End-of-Stream Marker ---
+            await websocket.send_text("__END__")
                     
     except WebSocketDisconnect:
         print("Frontend disconnected from Chat WS")
@@ -71,4 +75,4 @@ async def websocket_chat_endpoint(websocket: WebSocket):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=False)

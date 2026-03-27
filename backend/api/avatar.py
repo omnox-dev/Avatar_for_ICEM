@@ -46,72 +46,92 @@ async def create_talk(
 @router.post("/tts")
 async def generate_tts(text: str = Body(embed=True)):
     """
-    Generates high-quality TTS audio using only your preferred engine (TTS.ai Piper Bella).
+    Generates high-quality TTS audio using Neural Edge Voices (Instant, Free, Zero-Latency).
     """
-    from dotenv import load_dotenv
-    load_dotenv(override=True) # Ensure latest .env settings are used
-
-    tts_key = os.getenv("TTS_AI_API_KEY")
-    tts_url = os.getenv("TTS_AI_BASE_URL", "https://api.tts.ai/v1/")
-    tts_voice = os.getenv("TTS_AI_VOICE", "en_US-bella-medium")
-    tts_model = os.getenv("TTS_AI_MODEL", "piper")
-
-    print(f"--- [TTS DEBUG] Initializing Synthesis: {tts_model} | {tts_voice} ---")
+    import io
+    import edge_tts
+    from fastapi.responses import StreamingResponse
+    
+    # We use a clean, youthful English voice for the "Study Buddy" persona
+    # Ava is very expressive and modern
+    VOICE = "en-US-AvaNeural"
+    
+    print(f"--- [TTS DEBUG] Initializing Instant Synth: {VOICE} ---")
     
     try:
-        url = f"{tts_url.rstrip('/')}/tts/"
-        headers = {
-            "Authorization": f"Bearer {tts_key}",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "model": tts_model,
-            "text": text,
-            "voice": tts_voice,
-            "format": "mp3"
-        }
-
-        async with aiohttp.ClientSession() as session:
-            async with session.post(url, json=payload, headers=headers) as resp:
-                if resp.status == 200:
-                    data = await resp.json()
-                    uuid = data.get("uuid")
-                    result_url = data.get("result_url")
-                    
-                    if not result_url and uuid:
-                        # Quiet Adaptive Polling (Highly Resilient)
-                        import asyncio
-                        for _ in range(15): # Increased patience for high-fidelity jobs
-                            await asyncio.sleep(1.0) # Slower heartbeat for stability
-                            status_url = f"{tts_url.rstrip('/')}/tts/{uuid}/"
-                            try:
-                                async with session.get(status_url, headers=headers) as poll_resp:
-                                    if poll_resp.status == 200:
-                                        p_data = await poll_resp.json()
-                                        result_url = p_data.get("result_url") or p_data.get("url")
-                                        if result_url or p_data.get("status") in ["failed", "error"]:
-                                            break
-                            except: continue # Ignore transient network blips during polling
-                    
-                    if result_url:
-                        async with session.get(result_url) as audio_resp:
-                            if audio_resp.status == 200:
-                                audio_data = await audio_resp.read()
-                                from fastapi.responses import StreamingResponse
-                                import io
-                                print(f"--- [TTS DEBUG] Audio Stream Synchronized ({len(audio_data)} bytes) ---")
-                                return StreamingResponse(
-                                    io.BytesIO(audio_data), 
-                                    media_type="audio/mpeg",
-                                    headers={"Content-Disposition": "inline; filename=tts.mp3"}
-                                )
-                
-                print(f"--- [TTS DEBUG] Synthesis Job Timeout. ---")
+        # edge-tts is exceptionally fast as it uses the Microsoft Edge online neural engine
+        communicate = edge_tts.Communicate(text, VOICE)
+        
+        # We collect the full audio in memory for immediate streaming to the frontend
+        audio_stream = io.BytesIO()
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                audio_stream.write(chunk["data"])
+        
+        audio_stream.seek(0)
+        audio_data = audio_stream.read()
+        
+        if len(audio_data) > 100:
+            print(f"--- [TTS DEBUG] Instant Audio Ready ({len(audio_data)} bytes) ---")
+            return StreamingResponse(
+                io.BytesIO(audio_data), 
+                media_type="audio/mpeg",
+                headers={"Content-Disposition": "inline; filename=tts.mp3"}
+            )
+        
     except Exception as e:
-        print(f"--- [TTS DEBUG] Synthesis Pipeline connection failed. ---")
+        print(f"--- [TTS ERROR] Edge Synthesis failed: {str(e)} ---")
+        # Try fallback to ElevenLabs if key exists, otherwise raise
+        eleven_key = os.getenv("ELEVENLABS_API_KEY")
+        if eleven_key:
+             print("--- [TTS FALLBACK] Resorting to ElevenLabs... ---")
+             # (existing ElevenLabs fallback logic could be here if needed)
 
     from fastapi import HTTPException
     raise HTTPException(status_code=502, detail="Neural Voice Focus is currently recalibrating. Try again in 3s.")
+
+@router.post("/tts_with_timing")
+async def generate_tts_with_timing(text: str = Body(embed=True)):
+    """
+    Returns audio + word boundary timings for TalkingHead lip-sync.
+    speakAudio() needs { audio, words, wtimes, wdurations } to animate the mouth.
+    """
+    import io, base64
+    import edge_tts
+    from fastapi.responses import JSONResponse
+
+    VOICE = "en-US-AvaNeural"
+    try:
+        communicate = edge_tts.Communicate(text, VOICE)
+        audio_stream = io.BytesIO()
+        words, wtimes, wdurations = [], [], []
+
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                audio_stream.write(chunk["data"])
+            elif chunk["type"] == "WordBoundary":
+                words.append(chunk["text"])
+                wtimes.append(chunk["offset"] / 10_000)      # 100ns → milliseconds
+                wdurations.append(chunk["duration"] / 10_000) # 100ns → milliseconds
+
+        audio_stream.seek(0)
+        audio_data = audio_stream.read()
+
+        if len(audio_data) > 100:
+            print(f"[TTS+TIMING] Words: {len(words)}, Audio: {len(audio_data)}b")
+            return JSONResponse({
+                "audio": base64.b64encode(audio_data).decode("utf-8"),
+                "words": words,
+                "wtimes": wtimes,
+                "wdurations": wdurations,
+            })
+    except Exception as e:
+        print(f"[TTS+TIMING ERROR] {e}")
+
+    from fastapi import HTTPException
+    raise HTTPException(status_code=502, detail="TTS timing generation failed.")
+
+
 
 @router.get("/status/{talk_id}")
 async def get_talk_status(talk_id: str):

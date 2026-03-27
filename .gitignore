@@ -24,3 +24,6 @@ yarn-error.log*
 .idea/
 .vscode/
 .next/
+
+# Large binary assets (download separately, too big for HTTP push)
+frontend/public/*.glb

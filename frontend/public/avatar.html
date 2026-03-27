@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Avatar Engine</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: transparent;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #avatar {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <div id="avatar"></div>
+
+  <script type="module">
+    import { TalkingHead } from 'https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.7/modules/talkinghead.mjs';
+
+    let head = null;
+
+    async function init() {
+      const node = document.getElementById('avatar');
+
+      head = new TalkingHead(node, {
+        lipsyncModules: ["en"],   // confirmed: en processor needed
+        cameraView: "head",
+        modelRoot: "Armature",    // confirmed: RPM model root
+        modelFPS: 60,
+        mixerGainSpeech: 3,       // boost mouth intensity
+
+        // Eye contact / gaze settings
+        avatarSpeakingEyeContact: 1.0,
+        avatarSpeakingHeadMove: 0.1,
+        avatarIdleEyeContact: 0.8,
+        avatarIdleHeadMove: 0.3,
+
+        // Boost morph target max values for confirmed blend shapes
+        // so mouth opens wider and becomes more visible
+        mtMaxExceptions: {
+          viseme_aa: 1.2,
+          viseme_E: 1.2,
+          viseme_I: 1.2,
+          viseme_O: 1.2,
+          viseme_U: 1.2,
+          viseme_PP: 1.0,
+          viseme_FF: 1.0,
+          viseme_kk: 1.0,
+          viseme_nn: 1.0,
+          jawOpen: 0.8,
+          mouthOpen: 0.9,
+        },
+
+        // Baselines: give her a gentle natural smile at idle
+        mtBaselineExceptions: {
+          mouthSmile: 0.3,
+          mouthSmileLeft: 0.3,
+          mouthSmileRight: 0.3,
+        },
+      });
+
+      await head.showAvatar({
+        url: "/avatar.glb",
+        body: "F",
+        avatarMood: "happy",      // start happy/engaged mood
+        lipsyncLang: "en",
+      });
+
+      head.lookAtCamera(500);
+
+      // Tell the parent we are ready
+      window.parent.postMessage({ type: "AVATAR_READY" }, "*");
+    }
+
+    // Listen for messages from the parent Next.js app
+    window.addEventListener("message", async (event) => {
+      if (!head) return;
+
+      const { type, payload } = event.data || {};
+
+      if (type === "SPEAK") {
+        const { audioB64, words, wtimes, wdurations } = payload;
+
+        // Decode base64 → ArrayBuffer
+        const binary = atob(audioB64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const arrayBuffer = bytes.buffer;
+
+        // Use TalkingHead's own AudioContext to decode
+        const audioBuffer = await head.audioCtx.decodeAudioData(arrayBuffer);
+
+        head.lookAtCamera(200);
+
+        // speakAudio with full word boundaries → TalkingHead maps words→visemes
+        // wtimes/wdurations are in MILLISECONDS (edge_tts offset / 10_000)
+        head.speakAudio({
+          audio: audioBuffer,
+          words: words,
+          wtimes: wtimes,
+          wdurations: wdurations,
+        }, {
+          lipsyncLang: "en",
+          avatarMood: "interest",
+        });
+      }
+
+      if (type === "LOOK") {
+        head.lookAtCamera(300);
+      }
+    });
+
+    init().catch(err => {
+      console.error("Avatar init error:", err);
+      window.parent.postMessage({ type: "AVATAR_ERROR", error: err.message }, "*");
+    });
+  </script>
+</body>
+
+</html>
