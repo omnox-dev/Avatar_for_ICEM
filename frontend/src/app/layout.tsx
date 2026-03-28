@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 import { Sidebar } from "@/components/layout/Sidebar";
 
 export const metadata: Metadata = {
-  title: "StudyBuddy AI - Class 10 Personal Tutor",
+  title: "SuccessSunflower - Class 10 Personal Tutor",
   description: "Advanced AI-powered study companion with voice and avatar interaction.",
 };
 

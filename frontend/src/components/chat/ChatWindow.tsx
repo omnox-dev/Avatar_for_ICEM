@@ -113,7 +113,7 @@ export const ChatWindow = ({ onAIResponse }: { onAIResponse?: (text: string) => 
       <div className="p-6 border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-          <h2 className="font-semibold text-lg">AI Study Buddy</h2>
+          <h2 className="font-semibold text-lg">SuccessSunflower</h2>
         </div>
         <div className="flex gap-2">
             <span className="px-3 py-1 bg-primary/20 rounded-full text-xs font-medium border border-primary/30 flex items-center gap-1">

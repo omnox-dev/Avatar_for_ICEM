@@ -96,13 +96,13 @@ async def generate_tts_with_timing(text: str = Body(embed=True)):
     Returns audio + word boundary timings for TalkingHead lip-sync.
     speakAudio() needs { audio, words, wtimes, wdurations } to animate the mouth.
     """
-    import io, base64
+    import io, base64, string
     import edge_tts
     from fastapi.responses import JSONResponse
 
     VOICE = "en-US-AvaNeural"
     try:
-        communicate = edge_tts.Communicate(text, VOICE)
+        communicate = edge_tts.Communicate(text, VOICE, boundary="WordBoundary")
         audio_stream = io.BytesIO()
         words, wtimes, wdurations = [], [], []
 
@@ -110,9 +110,12 @@ async def generate_tts_with_timing(text: str = Body(embed=True)):
             if chunk["type"] == "audio":
                 audio_stream.write(chunk["data"])
             elif chunk["type"] == "WordBoundary":
-                words.append(chunk["text"])
-                wtimes.append(chunk["offset"] / 10_000)      # 100ns → milliseconds
-                wdurations.append(chunk["duration"] / 10_000) # 100ns → milliseconds
+                # Clean word for TalkingHead viseme mapper
+                clean_word = chunk["text"].strip().strip(string.punctuation)
+                if clean_word:
+                    words.append(clean_word)
+                    wtimes.append(chunk["offset"] / 10_000)      # 100ns → milliseconds
+                    wdurations.append(chunk["duration"] / 10_000) # 100ns → milliseconds
 
         audio_stream.seek(0)
         audio_data = audio_stream.read()

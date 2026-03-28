@@ -428,7 +428,7 @@ class LipsyncEn {
   * @return {string} Pre-processsed text.
   */
   preProcessText(s) {
-    let r = s.replace('/[#_*\":;]/g','');
+    let r = s.replace(/[#_*\":;]/g, '');
 
     // Symbols
     r = r.replace( this.symbolsReg, (symbol) => {

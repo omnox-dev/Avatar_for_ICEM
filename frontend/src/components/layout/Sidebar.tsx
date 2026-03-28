@@ -21,7 +21,7 @@ export const Sidebar = () => {
         <div className="p-2 bg-primary rounded-xl">
           <GraduationCap size={24} className="text-white" />
         </div>
-        <h1 className="text-xl font-bold font-heading bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">StudyBuddy</h1>
+        <h1 className="text-xl font-bold font-heading bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">SuccessSunflower</h1>
       </div>
 
       <nav className="flex-1 space-y-2">

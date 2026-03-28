@@ -7,7 +7,7 @@ from api.router import api_router
 
 load_dotenv()
 
-app = FastAPI(title="AI Study Buddy API", debug=True)
+app = FastAPI(title="SuccessSunflower API", debug=True)
 print("🚀 API: Initializing Startup Sequence...")
 
 # Add CORS middleware

@@ -66,8 +66,8 @@ export default function Home() {
                         <Zap size={32} className="text-secondary animate-pulse" />
                     </div>
                     <div>
-                        <h2 className="text-3xl font-bold text-white mb-2">Join Classroom</h2>
-                        <p className="text-slate-400 text-sm">Welcome to HKThon AI. Enable your neural audio interface to start learning with Prof. Aiden.</p>
+                        <h2 className="text-3xl font-bold text-white mb-2">Join SuccessSunflower</h2>
+                        <p className="text-slate-400 text-sm">Welcome to SuccessSunflower. Enable your neural audio interface to start learning with Prof. Aiden.</p>
                     </div>
                     <button 
                         onClick={unlockAudio}

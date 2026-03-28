@@ -46,7 +46,8 @@
       const node = document.getElementById('avatar');
 
       head = new TalkingHead(node, {
-        lipsyncModules: ["en"],   // confirmed: en processor needed
+        path: "/",                             // Set path to root for local modules
+        lipsyncModules: ["en"],                // Loads /lipsync-en.mjs
         cameraView: "head",
         modelRoot: "Armature",    // confirmed: RPM model root
         modelFPS: 60,
@@ -103,6 +104,13 @@
 
       if (type === "SPEAK") {
         const { audioB64, words, wtimes, wdurations } = payload;
+        console.log("Avatar: SPEAK message received", { words: words.length });
+
+        // Ensure AudioContext is running (Browsers block it until user gesture)
+        if (head.audioCtx.state === 'suspended') {
+          console.log("Avatar: AudioContext suspended, attempting to resume...");
+          await head.audioCtx.resume();
+        }
 
         // Decode base64 → ArrayBuffer
         const binary = atob(audioB64);
@@ -110,22 +118,27 @@
         for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
         const arrayBuffer = bytes.buffer;
 
-        // Use TalkingHead's own AudioContext to decode
-        const audioBuffer = await head.audioCtx.decodeAudioData(arrayBuffer);
+        try {
+          // Use TalkingHead's own AudioContext to decode
+          const audioBuffer = await head.audioCtx.decodeAudioData(arrayBuffer);
+          console.log("Avatar: Audio decoded successfully", { duration: audioBuffer.duration });
 
-        head.lookAtCamera(200);
+          head.lookAtCamera(200);
 
-        // speakAudio with full word boundaries → TalkingHead maps words→visemes
-        // wtimes/wdurations are in MILLISECONDS (edge_tts offset / 10_000)
-        head.speakAudio({
-          audio: audioBuffer,
-          words: words,
-          wtimes: wtimes,
-          wdurations: wdurations,
-        }, {
-          lipsyncLang: "en",
-          avatarMood: "interest",
-        });
+          // speakAudio with full word boundaries → TalkingHead maps words→visemes
+          head.speakAudio({
+            audio: audioBuffer,
+            words: words,
+            wtimes: wtimes,
+            wdurations: wdurations,
+          }, {
+            lipsyncLang: "en",
+            avatarMood: "interest",
+          });
+          console.log("Avatar: speakAudio called");
+        } catch (err) {
+          console.error("Avatar: Audio decoding or playback error:", err);
+        }
       }
 
       if (type === "LOOK") {
